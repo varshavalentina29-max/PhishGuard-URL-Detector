@@ -1,0 +1,243 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>PhishGuard | URL Security Scanner</title>
+
+    <link rel="stylesheet"
+    href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <div class="container">
+
+        <header>
+            <div class="logo">🛡️ PhishGuard</div>
+            <span class="status">● SYSTEM ACTIVE</span>
+        </header>
+
+        <main>
+
+            <div class="hero">
+
+                <div class="shield">🛡️</div>
+
+                <h1>Phishing URL Detector</h1>
+
+                <p>
+                    Analyze suspicious URLs and identify
+                    potential phishing indicators.
+                </p>
+
+            </div>
+
+            <section class="scanner">
+
+                <label for="urlInput">Enter Website URL</label>
+
+                <div class="input-area">
+
+                    <input
+                        type="text"
+                        id="urlInput"
+                        placeholder="https://example.com"
+                        autocomplete="off"
+                    >
+
+                    <button id="scanBtn" onclick="scanURL()">
+                        SCAN URL
+                    </button>
+
+                </div>
+
+                <p class="hint">
+                    🔒 Your URL is analyzed locally using security rules.
+                    It is not opened or visited.
+                </p>
+
+                <div id="loading" class="hidden">
+                    Analyzing URL...
+                </div>
+
+            </section>
+
+            <section id="result" class="result hidden">
+
+                <h2>Scan Results</h2>
+
+                <div id="riskLevel" class="risk-level"></div>
+
+                <div class="score-container">
+
+                    <div class="score-heading">
+                        <span>Risk Score</span>
+                        <span id="score">0%</span>
+                    </div>
+
+                    <div class="progress">
+                        <div id="progressBar"></div>
+                    </div>
+
+                </div>
+
+                <h3>Security Findings</h3>
+
+                <ul id="findings"></ul>
+
+                <p class="disclaimer">
+                    This result is based on heuristic analysis.
+                    It cannot guarantee that a website is safe.
+                </p>
+
+            </section>
+
+            <section class="history-section">
+
+                <div class="history-heading">
+                    <h2>Recent Scans</h2>
+
+                    <button class="clear-btn" onclick="clearHistory()">
+                        Clear History
+                    </button>
+                </div>
+
+                <div id="history">
+                    <p class="empty">No scans performed yet.</p>
+                </div>
+
+            </section>
+
+        </main>
+
+        <footer>
+            <p>PHISHGUARD © 2026 | Cybersecurity Project</p>
+            <p>Stay Alert. Stay Protected.</p>
+        </footer>
+
+    </div>
+
+    <script>
+
+        const input = document.getElementById("urlInput");
+        const scanBtn = document.getElementById("scanBtn");
+
+        async function scanURL() {
+
+            const url = input.value.trim();
+
+            if (!url) {
+                alert("Please enter a website URL.");
+                return;
+            }
+
+            scanBtn.disabled = true;
+            document.getElementById("loading").classList.remove("hidden");
+            document.getElementById("result").classList.add("hidden");
+
+            try {
+
+                const response = await fetch("/scan", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ url: url })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || "Scan failed.");
+                }
+
+                document.getElementById("result").classList.remove("hidden");
+
+                const risk = document.getElementById("riskLevel");
+                risk.textContent = data.level;
+                risk.className = "risk-level " +
+                    data.level.toLowerCase().replace(" ", "-");
+
+                document.getElementById("score").textContent =
+                    data.score + "%";
+
+                document.getElementById("progressBar").style.width =
+                    data.score + "%";
+
+                const findings = document.getElementById("findings");
+                findings.replaceChildren();
+
+                data.findings.forEach(item => {
+                    const li = document.createElement("li");
+                    li.textContent = item;
+                    findings.appendChild(li);
+                });
+
+                addHistory(url, data.level, data.score);
+
+            } catch (error) {
+
+                alert(error.message);
+
+            } finally {
+
+                scanBtn.disabled = false;
+                document.getElementById("loading").classList.add("hidden");
+
+            }
+        }
+
+        function addHistory(url, level, score) {
+
+            const history = document.getElementById("history");
+
+            const empty = history.querySelector(".empty");
+
+            if (empty) {
+                empty.remove();
+            }
+
+            const item = document.createElement("div");
+            item.className = "history-item";
+
+            const urlText = document.createElement("span");
+            urlText.textContent = url;
+
+            const statusText = document.createElement("span");
+            statusText.textContent = level + " (" + score + "%)";
+
+            item.append(urlText, statusText);
+
+            history.prepend(item);
+
+        }
+
+        function clearHistory() {
+
+            const history = document.getElementById("history");
+            history.replaceChildren();
+
+            const message = document.createElement("p");
+            message.className = "empty";
+            message.textContent = "No scans performed yet.";
+
+            history.appendChild(message);
+
+        }
+
+        input.addEventListener("keydown", function(event) {
+
+            if (event.key === "Enter") {
+                scanURL();
+            }
+
+        });
+
+    </script>
+
+</body>
+</html>
